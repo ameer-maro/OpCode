@@ -1,1 +1,1 @@
-{"name":"opcode","version":"2.1.0","private":true,"scripts":{"start":"node serve.cjs","check":"node --check app.js && node --check enhancements.js"}}
+{"name":"opcode","version":"3.0.0","private":true,"scripts":{"start":"node serve.cjs","check":"node --check app.js && node --check experience.js && node --check api/research.js"},"dependencies":{"@neondatabase/serverless":"1.0.2"}}
