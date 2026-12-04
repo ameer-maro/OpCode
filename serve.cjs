@@ -1,0 +1,3 @@
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const files=new Set(['index.html','app.js','style.css','enhancements.js','enhancements.css','layout.css']);
+http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!files.has(name)){res.writeHead(404);res.end('Not found');return}const type=name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html';res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});fs.createReadStream(path.join(__dirname,name)).pipe(res)}).listen(Number(process.env.PORT)||3000,'0.0.0.0');
