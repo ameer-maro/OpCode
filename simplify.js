@@ -22,6 +22,22 @@ function route(){let id=location.hash.slice(1)||'home';if(id==='top')return;cons
 window.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.hash.slice(1)||'home';if(!document.getElementById(id)?.classList.contains('route-view'))return;e.preventDefault();e.stopImmediatePropagation();history.pushState(null,'','#'+id);route();scrollTo(0,0)},true);addEventListener('hashchange',route);addEventListener('popstate',route);link.onclick=e=>{e.preventDefault();history.pushState(null,'','#quiz');route();scrollTo(0,0)};route();
 })();
 
+(()=>{
+  const panel=document.querySelector('.compiler-runner');
+  const output=document.querySelector('#compilerOutput');
+  if(!panel||!output)return;
+  const head=panel.querySelector('.panel-head');
+  const maximize=document.createElement('button');
+  maximize.type='button';maximize.id='compilerMaximize';maximize.textContent='⛶ Maximize output';maximize.setAttribute('aria-pressed','false');
+  head?.append(maximize);
+  maximize.onclick=()=>{
+    const expanded=panel.classList.toggle('compiler-fullscreen');
+    maximize.textContent=expanded?'× Close output':'⛶ Maximize output';
+    maximize.setAttribute('aria-pressed',String(expanded));
+    document.body.classList.toggle('compiler-is-maximized',expanded);
+  };
+})();
+
 // Keep the compiler demo honest about the source it is running. HTML is rendered
 // in a sandboxed frame; only JavaScript is passed to the worker evaluator.
 (()=>{
