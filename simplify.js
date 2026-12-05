@@ -20,3 +20,33 @@ const link=document.createElement('a');link.href='#quiz';link.textContent='Test 
 function route(){let id=location.hash.slice(1)||'home';if(id==='top')return;const views=all('.route-view');if(!views.some(v=>v.id===id))id='home';views.forEach(v=>v.hidden=v.id!==id);all('.section-bar a').forEach(a=>{a.classList.toggle('active',a.hash==='#'+id);a.toggleAttribute('aria-current',a.hash==='#'+id)});const view=q('#'+id);view.querySelectorAll('.reveal').forEach(x=>x.classList.add('revealed'));if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.body.dataset.motion!=='off')view.animate([{opacity:0,transform:'translateY(20px)'},{opacity:1,transform:'translateY(0)'}],{duration:550});dispatchEvent(new Event('resize'))}
 window.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.hash.slice(1)||'home';if(!document.getElementById(id)?.classList.contains('route-view'))return;e.preventDefault();e.stopImmediatePropagation();history.pushState(null,'','#'+id);route();scrollTo(0,0)},true);addEventListener('hashchange',route);addEventListener('popstate',route);link.onclick=e=>{e.preventDefault();history.pushState(null,'','#quiz');route();scrollTo(0,0)};route();
 })();
+
+// Keep the compiler demo honest about the source it is running. HTML is rendered
+// in a sandboxed frame; only JavaScript is passed to the worker evaluator.
+(()=>{
+  const source=document.querySelector('#compilerSource');
+  const output=document.querySelector('#compilerOutput');
+  const status=document.querySelector('#compilerRunStatus');
+  const run=document.querySelector('#executeCompiler');
+  const save=document.querySelector('#saveCompilerOutput');
+  if(!source||!output||!status||!run)return;
+  const looksLikeHtml=value=>/^\s*(<!doctype\s+html|<html[\s>]|<[a-z][^>]*>)/i.test(value);
+  const download=(text,name,type='text/plain')=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+  run.onclick=()=>{
+    const code=source.value;
+    if(!code.trim()){output.textContent='Add some code before running it.';status.textContent='EMPTY';return}
+    if(looksLikeHtml(code)){
+      output.textContent='HTML detected. Rendering a safe preview below.';
+      let frame=document.querySelector('#compilerPreview');
+      if(!frame){frame=document.createElement('iframe');frame.id='compilerPreview';frame.title='Compiler HTML preview';frame.sandbox='allow-scripts';frame.style.cssText='display:block;width:100%;min-height:180px;margin-top:12px;border:1px solid #ffffff20;border-radius:10px;background:#fff';output.after(frame)}
+      frame.srcdoc=code;status.textContent='HTML PREVIEW';return;
+    }
+    if(/^(\s*#include|\s*fn\s+|\s*def\s+|\s*package\s+main|\s*const\s+std\s*=)/m.test(code)&&!/console\s*\./.test(code)){
+      output.textContent='This sample uses a native language. The browser runner executes JavaScript; use Studio to edit and export this source.';status.textContent='SOURCE READY';return;
+    }
+    const old=run.textContent;run.disabled=true;status.textContent='RUNNING…';output.textContent='Running…';
+    const url=URL.createObjectURL(new Blob(['self.onmessage=e=>{const logs=[];const fmt=x=>{if(typeof x==="string")return x;try{return JSON.stringify(x)}catch{return String(x)}};const console={log:(...x)=>logs.push(x.map(fmt).join(" ")),info:(...x)=>logs.push(x.map(fmt).join(" ")),warn:(...x)=>logs.push("Warning: "+x.map(fmt).join(" ")),error:(...x)=>logs.push("Error: "+x.map(fmt).join(" "))};try{new Function("console",e.data)(console);postMessage({text:logs.join("\\n")||"Program finished with no output."})}catch(error){postMessage({error:error.name+": "+error.message})}}'],{type:'text/javascript'}));
+    const worker=new Worker(url);let finished=false;const finish=(text,error=false)=>{if(finished)return;finished=true;clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url);output.textContent=text;status.textContent=error?'ERROR':'RUN COMPLETE';run.disabled=false;run.textContent=old};const timer=setTimeout(()=>finish('Execution stopped after 2 seconds. Check for an infinite loop.',true),2000);worker.onmessage=e=>finish(e.data.error?'Error: '+e.data.error:e.data.text,!!e.data.error);worker.onerror=e=>finish('Runtime error: '+(e.message||'Could not start the runner.'),true);worker.postMessage(code);
+  };
+  if(save)save.onclick=()=>download(output.textContent,'OpCode-compiler-output.txt');
+})();
